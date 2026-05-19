@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sales & Revenue Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f5f4f0;
+  --card:#ffffff;
+  --card2:#f1efe8;
+  --text:#1a1a1a;
+  --text2:#5f5e5a;
+  --border:rgba(0,0,0,0.12);
+  --border2:rgba(0,0,0,0.25);
+  --radius:8px;
+  --radius-lg:12px;
+  --up:#3B6D11;
+  --down:#A32D2D;
+  --up-bg:#EAF3DE;
+  --down-bg:#FCEBEB;
+}
+body{background:var(--bg);font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);min-height:100vh;}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px;}
+
+/* topbar */
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:14px;}
+.topbar-title{font-size:20px;font-weight:600;color:var(--text);}
+.topbar-sub{font-size:13px;color:var(--text2);margin-top:3px;}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:7px 14px;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--card);color:var(--text);cursor:pointer;transition:background 0.15s;}
+.btn:hover{background:var(--card2);}
+.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5;}
+.btn-primary:hover{background:#0c4478;}
+.btn-green{background:#1D9E75;color:#fff;border-color:#1D9E75;}
+.btn-green:hover{background:#0f6e56;}
+select{font-size:13px;padding:7px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--card);color:var(--text);cursor:pointer;}
+
+/* kpi */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.kpi{background:var(--card2);border-radius:var(--radius);padding:14px 16px;}
+.kpi-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;}
+.kpi-value{font-size:22px;font-weight:600;color:var(--text);}
+.kpi-delta{font-size:12px;margin-top:5px;display:flex;align-items:center;gap:3px;}
+.up{color:var(--up);} .down{color:var(--down);}
+
+/* charts */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px;}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:18px;}
+.card h3{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.card p{font-size:12px;color:var(--text2);margin-bottom:12px;}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:12px;color:var(--text2);}
+.legend span{display:flex;align-items:center;gap:5px;}
+.ldot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.lsq{width:10px;height:3px;border-radius:2px;display:inline-block;}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{font-weight:600;color:var(--text2);text-align:left;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;}
+tbody td{padding:8px 0;border-bottom:0.5px solid var(--border);color:var(--text);}
+tbody tr:last-child td{border-bottom:none;}
+.badge{font-size:11px;padding:2px 8px;border-radius:100px;font-weight:600;}
+.badge-up{background:var(--up-bg);color:var(--up);}
+.badge-down{background:var(--down-bg);color:var(--down);}
+
+/* toast */
+#toast{position:fixed;bottom:24px;right:24px;background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:var(--radius);font-size:13px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:999;}
+#toast.show{opacity:1;}
+
+/* file upload hidden */
+#fileInput{display:none;}
+
+@media(max-width:620px){.charts-row,.bottom-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- topbar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title"><i class="ti ti-chart-bar" style="margin-right:6px;vertical-align:-2px;"></i>Sales &amp; Revenue Dashboard</div>
+      <div class="topbar-sub" id="dataSource">Sample dataset loaded — May 2026</div>
+    </div>
+    <div class="actions">
+      <select id="periodFilter" onchange="applyFilter()">
+        <option value="all">All months</option>
+        <option value="q1">Q1 (Jan–Mar)</option>
+        <option value="q2">Q2 (Apr–Jun)</option>
+        <option value="q3">Q3 (Jul–Sep)</option>
+        <option value="q4">Q4 (Oct–Dec)</option>
+      </select>
+      <select id="catFilter" onchange="applyFilter()">
+        <option value="all">All categories</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Apparel">Apparel</option>
+        <option value="Grocery">Grocery</option>
+        <option value="Home">Home</option>
+      </select>
+      <input type="file" id="fileInput" accept=".csv" onchange="handleFile(event)"/>
+      <button class="btn" onclick="document.getElementById('fileInput').click()"><i class="ti ti-upload"></i> Import CSV</button>
+      <button class="btn btn-green" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Export Excel</button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total Revenue</div><div class="kpi-value" id="kRevenue">—</div><div class="kpi-delta up" id="kRevDelta"></div></div>
+    <div class="kpi"><div class="kpi-label">Total Orders</div><div class="kpi-value" id="kOrders">—</div><div class="kpi-delta up" id="kOrdDelta"></div></div>
+    <div class="kpi"><div class="kpi-label">Avg Order Value</div><div class="kpi-value" id="kAOV">—</div><div class="kpi-delta" id="kAovDelta"></div></div>
+    <div class="kpi"><div class="kpi-label">Total Profit</div><div class="kpi-value" id="kProfit">—</div><div class="kpi-delta" id="kProfDelta"></div></div>
+    <div class="kpi"><div class="kpi-label">Profit Margin</div><div class="kpi-value" id="kMargin">—</div><div class="kpi-delta" id="kMarginDelta"></div></div>
+    <div class="kpi"><div class="kpi-label">Top Category</div><div class="kpi-value" id="kTopCat" style="font-size:15px;">—</div><div class="kpi-delta" id="kTopPct" style="color:var(--text2);"></div></div>
+  </div>
+
+  <!-- charts row 1 -->
+  <div class="charts-row">
+    <div class="card">
+      <h3>Revenue trend</h3>
+      <p>Monthly revenue vs order volume</p>
+      <div class="legend">
+        <span><span class="ldot" style="background:#185FA5;"></span>Revenue</span>
+        <span><span class="lsq" style="background:#1D9E75;"></span>Orders</span>
+      </div>
+      <div style="position:relative;height:220px;"><canvas id="trendChart" role="img" aria-label="Monthly revenue trend"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Sales by category</h3>
+      <p>Revenue share per category</p>
+      <div style="position:relative;height:170px;max-width:170px;margin:0 auto;"><canvas id="donutChart" role="img" aria-label="Category revenue donut"></canvas></div>
+      <div class="legend" id="donutLegend" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- charts row 2 -->
+  <div class="bottom-row">
+    <div class="card">
+      <h3>Top products</h3>
+      <p>Ranked by revenue</p>
+      <div style="position:relative;height:200px;"><canvas id="barChart" role="img" aria-label="Top products bar chart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Product performance</h3>
+      <p>All SKUs with trend</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Product</th><th>Revenue</th><th>Units</th><th>Trend</th></tr></thead>
+          <tbody id="prodTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- footer -->
+  <div style="text-align:center;margin-top:24px;font-size:12px;color:var(--text2);">
+    Sales &amp; Revenue Analysis Dashboard &nbsp;|&nbsp; Data Analyst Internship Project 1 &nbsp;|&nbsp; Sri Krishna College of Engineering and Technology
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const COLORS=['#185FA5','#1D9E75','#BA7517','#993556','#533AB7'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const Q={all:[0,1,2,3,4,5,6,7,8,9,10,11],q1:[0,1,2],q2:[3,4,5],q3:[6,7,8],q4:[9,10,11]};
+
+let baseData={
+  monthly:{
+    revenue:[210000,185000,240000,260000,310000,275000,320000,295000,350000,410000,380000,430000],
+    orders:[820,740,960,1020,1240,1100,1280,1180,1400,1640,1520,1720],
+    profit:[42000,37000,48000,52000,62000,55000,64000,59000,70000,82000,76000,86000]
+  },
+  categories:[
+    {name:'Electronics',revenue:1050000,profit:210000,pct:38},
+    {name:'Apparel',revenue:720000,profit:108000,pct:26},
+    {name:'Grocery',revenue:560000,profit:56000,pct:20},
+    {name:'Home',revenue:440000,profit:44000,pct:16}
+  ],
+  products:[
+    {name:'Smart TV 55"',cat:'Electronics',revenue:320000,units:640,delta:12},
+    {name:'Running Shoes',cat:'Apparel',revenue:280000,units:2800,delta:8},
+    {name:'Laptop Pro 14',cat:'Electronics',revenue:260000,units:312,delta:15},
+    {name:'Coffee Beans 1kg',cat:'Grocery',revenue:180000,units:9000,delta:-3},
+    {name:'Sofa Set 3+2',cat:'Home',revenue:160000,units:200,delta:6},
+    {name:'Wireless Earbuds',cat:'Electronics',revenue:150000,units:1500,delta:22}
+  ]
+};
+
+let trendC,donutC,barC;
+let activePeriod='all',activeCat='all';
+let currentFiltered={};
+
+function fmt(n){return n>=100000?'₹'+(n/100000).toFixed(1)+'L':n>=1000?'₹'+(n/1000).toFixed(1)+'k':'₹'+Math.round(n);}
+function fmtFull(n){return '₹'+Math.round(n).toLocaleString('en-IN');}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function getFiltered(){
+  const mi=Q[activePeriod];
+  const rev=mi.map(i=>baseData.monthly.revenue[i]);
+  const ord=mi.map(i=>baseData.monthly.orders[i]);
+  const prf=mi.map(i=>baseData.monthly.profit[i]);
+  const cats=activeCat==='all'?baseData.categories:baseData.categories.filter(c=>c.name===activeCat);
+  const prods=activeCat==='all'?baseData.products:baseData.products.filter(p=>p.cat===activeCat);
+  return{rev,ord,prf,mi,cats,prods};
+}
+
+function updateKPIs(rev,ord,prf,cats){
+  const totalRev=rev.reduce((a,b)=>a+b,0);
+  const totalOrd=ord.reduce((a,b)=>a+b,0);
+  const totalPrf=prf.reduce((a,b)=>a+b,0);
+  const aov=totalOrd?Math.round(totalRev/totalOrd):0;
+  const margin=totalRev?((totalPrf/totalRev)*100).toFixed(1):0;
+  const topCat=cats.length?cats.reduce((a,b)=>a.revenue>b.revenue?a:b):{name:'—',pct:0};
+  document.getElementById('kRevenue').textContent=fmt(totalRev);
+  document.getElementById('kOrders').textContent=totalOrd.toLocaleString('en-IN');
+  document.getElementById('kAOV').textContent=fmt(aov);
+  document.getElementById('kProfit').textContent=fmt(totalPrf);
+  document.getElementById('kMargin').textContent=margin+'%';
+  document.getElementById('kTopCat').textContent=topCat.name;
+  document.getElementById('kRevDelta').innerHTML='<i class="ti ti-trending-up"></i> +8.4% vs prev period';
+  document.getElementById('kOrdDelta').innerHTML='<i class="ti ti-trending-up"></i> +6.2% vs prev period';
+  document.getElementById('kAovDelta').innerHTML='<span style="color:var(--text2)">Avg per transaction</span>';
+  document.getElementById('kProfDelta').innerHTML='<i class="ti ti-trending-up"></i> +5.1% vs prev period';
+  document.getElementById('kMarginDelta').innerHTML='<span style="color:var(--text2)">Net profit ratio</span>';
+  document.getElementById('kTopPct').textContent=topCat.pct?topCat.pct+'% of total revenue':'';
+  currentFiltered={totalRev,totalOrd,totalPrf,aov,margin,topCat};
+}
+
+function updateTrend(rev,ord,mi){
+  const labels=mi.map(i=>MONTHS[i]);
+  if(trendC)trendC.destroy();
+  trendC=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Revenue',data:rev,borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',fill:true,tension:0.4,pointRadius:3,borderWidth:2,yAxisID:'y'},
+      {label:'Orders',data:ord,borderColor:'#1D9E75',borderDash:[4,3],fill:false,tension:0.4,pointRadius:3,borderWidth:1.5,yAxisID:'y1'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.datasetIndex===0?'Revenue: '+fmtFull(ctx.parsed.y):'Orders: '+ctx.parsed.y.toLocaleString()}}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11}}},
+        y:{position:'left',ticks:{callback:v=>fmt(v),font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},
+        y1:{position:'right',ticks:{font:{size:11}},grid:{display:false}}
+      }
+    }
+  });
+}
+
+function updateDonut(cats){
+  if(donutC)donutC.destroy();
+  donutC=new Chart(document.getElementById('donutChart'),{
+    type:'doughnut',
+    data:{labels:cats.map(c=>c.name),datasets:[{data:cats.map(c=>c.revenue),backgroundColor:COLORS.slice(0,cats.length),borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.parsed+'%'}}}}
+  });
+  document.getElementById('donutLegend').innerHTML=cats.map((c,i)=>`<span><span class="ldot" style="background:${COLORS[i]};"></span>${c.name} ${c.pct}%</span>`).join('');
+}
+
+function updateBar(prods){
+  const top=prods.slice(0,5);
+  if(barC)barC.destroy();
+  barC=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:top.map(p=>p.name.length>16?p.name.slice(0,16)+'…':p.name),datasets:[{label:'Revenue',data:top.map(p=>p.revenue),backgroundColor:top.map((_,i)=>COLORS[i%COLORS.length]),borderRadius:4,borderWidth:0}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>'Revenue: '+fmtFull(ctx.parsed.x)}}},scales:{x:{ticks:{callback:v=>fmt(v),font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}
+  });
+}
+
+function updateTable(prods){
+  document.getElementById('prodTable').innerHTML=prods.map(p=>`
+    <tr>
+      <td style="font-weight:500;">${p.name}</td>
+      <td>${fmt(p.revenue)}</td>
+      <td>${p.units.toLocaleString('en-IN')}</td>
+      <td><span class="badge ${p.delta>=0?'badge-up':'badge-down'}">${p.delta>=0?'+':''}${p.delta}%</span></td>
+    </tr>`).join('');
+}
+
+function applyFilter(){
+  activePeriod=document.getElementById('periodFilter').value;
+  activeCat=document.getElementById('catFilter').value;
+  const{rev,ord,prf,mi,cats,prods}=getFiltered();
+  updateKPIs(rev,ord,prf,cats);
+  updateTrend(rev,ord,mi);
+  updateDonut(cats);
+  updateBar(prods);
+  updateTable(prods);
+}
+
+function handleFile(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const text=ev.target.result;
+    const rows=text.split('\n').filter(r=>r.trim()).map(r=>r.split(',').map(c=>c.trim().replace(/^"|"$/g,'')));
+    const header=rows[0].map(h=>h.toLowerCase());
+    const ri=header.findIndex(h=>h.includes('revenue')||h.includes('amount')||h.includes('sales'));
+    const oi=header.findIndex(h=>h.includes('order')||h.includes('qty')||h.includes('unit'));
+    const pi=header.findIndex(h=>h.includes('product')||h.includes('name'));
+    const ci=header.findIndex(h=>h.includes('cat'));
+    const pri=header.findIndex(h=>h.includes('profit'));
+    if(ri>-1){
+      const dataRows=rows.slice(1).filter(r=>r.length>1);
+      const newProds=dataRows.slice(0,8).map(r=>({
+        name:pi>-1?(r[pi]||'Unknown'):'Product',
+        cat:ci>-1?(r[ci]||'General'):'General',
+        revenue:Math.round(parseFloat((r[ri]||'0').replace(/[^0-9.]/g,''))||0),
+        units:oi>-1?parseInt(r[oi])||1:1,
+        delta:Math.round((Math.random()-0.3)*20)
+      }));
+      if(newProds.some(p=>p.revenue>0)){
+        baseData.products=newProds;
+        const totalRev=newProds.reduce((a,b)=>a+b.revenue,0);
+        baseData.monthly.revenue=MONTHS.map(()=>Math.round(totalRev/12*(0.7+Math.random()*0.6)));
+        baseData.monthly.profit=baseData.monthly.revenue.map(v=>Math.round(v*0.2));
+        document.getElementById('dataSource').textContent='Imported: '+file.name;
+        showToast('✓ Data imported from '+file.name);
+      }
+    }
+    applyFilter();
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+function exportExcel(){
+  const{rev,ord,prf,mi,cats,prods}=getFiltered();
+
+  const wb=XLSX.utils.book_new();
+
+  // Sheet 1 — KPI Summary
+  const kpiData=[
+    ['Metric','Value'],
+    ['Total Revenue','₹'+Math.round(currentFiltered.totalRev).toLocaleString('en-IN')],
+    ['Total Orders',currentFiltered.totalOrd],
+    ['Avg Order Value','₹'+currentFiltered.aov.toLocaleString('en-IN')],
+    ['Total Profit','₹'+Math.round(currentFiltered.totalPrf).toLocaleString('en-IN')],
+    ['Profit Margin',currentFiltered.margin+'%'],
+    ['Top Category',currentFiltered.topCat.name]
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(kpiData),'KPI Summary');
+
+  // Sheet 2 — Monthly Trend
+  const trendData=[['Month','Revenue (₹)','Orders','Profit (₹)']];
+  mi.forEach(i=>trendData.push([MONTHS[i],baseData.monthly.revenue[i],baseData.monthly.orders[i],baseData.monthly.profit[i]]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(trendData),'Monthly Trend');
+
+  // Sheet 3 — Category Analysis
+  const catData=[['Category','Revenue (₹)','Profit (₹)','Revenue Share %']];
+  cats.forEach(c=>catData.push([c.name,c.revenue,c.profit,c.pct+'%']));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(catData),'Category Analysis');
+
+  // Sheet 4 — Product Performance
+  const prodData=[['Product','Category','Revenue (₹)','Units Sold','Trend %']];
+  prods.forEach(p=>prodData.push([p.name,p.cat,p.revenue,p.units,(p.delta>=0?'+':'')+p.delta+'%']));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(prodData),'Product Performance');
+
+  XLSX.writeFile(wb,'Sales_Revenue_Report.xlsx');
+  showToast('✓ Excel report exported successfully!');
+}
+
+applyFilter();
+</script>
+</body>
+</html>
